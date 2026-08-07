@@ -1,0 +1,101 @@
+{
+  "per_language": [
+    {
+      "language": "English",
+      "slots_expected": 16022,
+      "slots_projected": 16022,
+      "projection_rate": 100.0,
+      "utts_losing_a_slot_pct": 0.0,
+      "slot_f1": 90.53,
+      "intent_acc": 100.0
+    },
+    {
+      "language": "Spanish",
+      "slots_expected": 16022,
+      "slots_projected": 14334,
+      "projection_rate": 89.5,
+      "utts_losing_a_slot_pct": 25.7,
+      "slot_f1": 82.21,
+      "intent_acc": 99.55
+    },
+    {
+      "language": "Portuguese",
+      "slots_expected": 16022,
+      "slots_projected": 14725,
+      "projection_rate": 91.9,
+      "utts_losing_a_slot_pct": 18.7,
+      "slot_f1": 84.42,
+      "intent_acc": 99.44
+    },
+    {
+      "language": "German",
+      "slots_expected": 16022,
+      "slots_projected": 14203,
+      "projection_rate": 88.6,
+      "utts_losing_a_slot_pct": 25.8,
+      "slot_f1": 86.2,
+      "intent_acc": 98.65
+    },
+    {
+      "language": "French",
+      "slots_expected": 16022,
+      "slots_projected": 14587,
+      "projection_rate": 91.0,
+      "utts_losing_a_slot_pct": 19.7,
+      "slot_f1": 81.6,
+      "intent_acc": 99.33
+    },
+    {
+      "language": "Chinese",
+      "slots_expected": 16022,
+      "slots_projected": 11889,
+      "projection_rate": 74.2,
+      "utts_losing_a_slot_pct": 47.7,
+      "slot_f1": 80.33,
+      "intent_acc": 97.87
+    },
+    {
+      "language": "Japanese",
+      "slots_expected": 16022,
+      "slots_projected": 11421,
+      "projection_rate": 71.3,
+      "utts_losing_a_slot_pct": 49.0,
+      "slot_f1": 62.21,
+      "intent_acc": 95.74
+    },
+    {
+      "language": "Hindi",
+      "slots_expected": 16022,
+      "slots_projected": 13004,
+      "projection_rate": 81.2,
+      "utts_losing_a_slot_pct": 37.6,
+      "slot_f1": 69.13,
+      "intent_acc": 94.13
+    },
+    {
+      "language": "Turkish",
+      "slots_expected": 16022,
+      "slots_projected": 11096,
+      "projection_rate": 69.3,
+      "utts_losing_a_slot_pct": 53.2,
+      "slot_f1": 57.35,
+      "intent_acc": 88.81
+    }
+  ],
+  "correlations_8_translated_langs": {
+    "pearson_proj_slotf1": {
+      "r": 0.837,
+      "p": 0.0095,
+      "r2": 0.701
+    },
+    "spearman_proj_slotf1": {
+      "rho": 0.81,
+      "p": 0.0149
+    },
+    "pearson_proj_intent": {
+      "r": 0.769,
+      "p": 0.0257
+    }
+  },
+  "note": "Projection rate = fraction of source slots relocated in the translated sentence (Stage 2). English excluded from correlations (source language, trivial projection)."
+}
