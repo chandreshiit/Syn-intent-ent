@@ -1,0 +1,30 @@
+{
+  "per_ratio": [
+    {
+      "ratio": 0.0,
+      "real_added": 0,
+      "synth_used": 10528,
+      "n_train": 10528,
+      "n_test": 1400,
+      "test_intent_acc": 0.7264285714285714,
+      "train_secs": 3435.9093844890594
+    }
+  ],
+  "real_only_baseline": null,
+  "config": {
+    "ratios": [
+      0.0
+    ],
+    "epochs": 10,
+    "batch_size": 16,
+    "lr": 0.0001,
+    "seed": 45,
+    "backbone": "tiny.en",
+    "synth_audio_dir": "generated_audio",
+    "out_dir": "phase3/results",
+    "download_root": "e:/test/automotive-slu/.hf_cache/whisper",
+    "skip_real_only": true,
+    "out_name": "skit_b5_voice_s45.json",
+    "resume": false
+  }
+}

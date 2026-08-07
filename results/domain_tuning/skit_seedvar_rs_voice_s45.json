@@ -1,0 +1,38 @@
+{
+  "per_ratio": [
+    {
+      "ratio": 1.0,
+      "real_added": 10445,
+      "synth_used": 10528,
+      "n_train": 20973,
+      "n_test": 1400,
+      "test_intent_acc": 0.9078571428571428,
+      "train_secs": 6430.552344799042
+    }
+  ],
+  "real_only_baseline": {
+    "ratio": "real_only",
+    "real_added": 10445,
+    "synth_used": 0,
+    "n_train": 10445,
+    "n_test": 1400,
+    "test_intent_acc": 0.9042857142857142,
+    "train_secs": 3272.022463798523
+  },
+  "config": {
+    "ratios": [
+      1.0
+    ],
+    "epochs": 10,
+    "batch_size": 16,
+    "lr": 0.0001,
+    "seed": 45,
+    "backbone": "tiny.en",
+    "synth_audio_dir": "generated_audio",
+    "out_dir": "phase3/results",
+    "download_root": "e:/test/automotive-slu/.hf_cache/whisper",
+    "skip_real_only": false,
+    "out_name": "skit_b5_rs_voice_s45.json",
+    "resume": false
+  }
+}

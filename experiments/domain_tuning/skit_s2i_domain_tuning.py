@@ -92,16 +92,28 @@ def load_real(real_dir="data/skit_s2i_real_audio"):
 
 
 def load_synth(csv_path="data/skit_s2i_synthesis_pipeline/output_v2/train.csv",
-                audio_dir_base="data/skit_s2i_synthesis_pipeline"):
+                audio_dir_base="data/skit_s2i_synthesis_pipeline",
+                audio_subdir="generated_audio"):
     rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
     items = []
+    missing = 0
     for r in rows:
-        # audio_path stored relative to synthesis pipeline dir, e.g. "generated_audio\\audio_005407.wav"
+        # audio_path stored relative to synthesis pipeline dir, e.g.
+        # "generated_audio\\audio_005407.wav". Rewrite the leading directory
+        # component to `audio_subdir` so a different synthesis condition
+        # (channel-matched, clean, ...) can be selected without re-cloning.
+        ap = r["audio_path"].replace("\\", "/")
+        parts = ap.split("/", 1)
+        rel = f"{audio_subdir}/{parts[1]}" if len(parts) == 2 else ap
+        if not os.path.exists(os.path.join(audio_dir_base, rel)):
+            missing += 1
+            continue
         items.append({
-            "audio_path": r["audio_path"].replace("\\", "/"),
+            "audio_path": rel,
             "intent_class": int(r["intent_class"]),
         })
-    print(f"Synthetic: train={len(items)}")
+    print(f"Synthetic: train={len(items)}  (audio_subdir={audio_subdir}"
+          + (f", skipped {missing} missing files)" if missing else ")"))
     return items, audio_dir_base
 
 
@@ -221,7 +233,11 @@ def main():
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--backbone", type=str, default="tiny.en")
-    parser.add_argument("--out-dir", type=str, default="phase3/results")
+    parser.add_argument("--synth-audio-dir", type=str, default="generated_audio",
+                        help="subdirectory of the synthesis pipeline holding the "
+                             "audio for this condition (e.g. generated_audio, "
+                             "generated_audio_v3_parler.bak)")
+    parser.add_argument("--out-dir", type=str, default="results/domain_tuning")
     parser.add_argument("--download-root", type=str,
                         default=str(paths.WHISPER_CACHE))
     parser.add_argument("--skip-real-only", action="store_true")
@@ -241,7 +257,7 @@ def main():
     os.makedirs(args.download_root, exist_ok=True)
 
     real_train, real_test, real_base = load_real()
-    synth_train, synth_base = load_synth()
+    synth_train, synth_base = load_synth(audio_subdir=args.synth_audio_dir)
 
     summary_path = os.path.join(args.out_dir, args.out_name)
     results = []
