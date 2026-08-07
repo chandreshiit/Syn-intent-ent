@@ -1,0 +1,261 @@
+{
+  "results": [
+    {
+      "tag": "disjoint_1",
+      "n_train": 9582,
+      "n_test": 143,
+      "test_intent_acc": 0.7132867132867133,
+      "train_secs": 3072.3275530338287,
+      "holdout": [
+        1
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_1",
+      "n_train": 9576,
+      "n_test": 143,
+      "test_intent_acc": 0.6433566433566433,
+      "train_secs": 3044.5249123573303,
+      "holdout": [
+        1
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_2",
+      "n_train": 9577,
+      "n_test": 170,
+      "test_intent_acc": 0.7529411764705882,
+      "train_secs": 3086.909920692444,
+      "holdout": [
+        2
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_2",
+      "n_train": 9576,
+      "n_test": 170,
+      "test_intent_acc": 0.7588235294117647,
+      "train_secs": 3102.3712873458862,
+      "holdout": [
+        2
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_3",
+      "n_train": 9566,
+      "n_test": 112,
+      "test_intent_acc": 0.8839285714285714,
+      "train_secs": 3070.526999950409,
+      "holdout": [
+        3
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_3",
+      "n_train": 9562,
+      "n_test": 112,
+      "test_intent_acc": 0.875,
+      "train_secs": 3053.364431142807,
+      "holdout": [
+        3
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_4",
+      "n_train": 9576,
+      "n_test": 124,
+      "test_intent_acc": 0.6854838709677419,
+      "train_secs": 3022.3565089702606,
+      "holdout": [
+        4
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_4",
+      "n_train": 9576,
+      "n_test": 124,
+      "test_intent_acc": 0.717741935483871,
+      "train_secs": 3128.929403781891,
+      "holdout": [
+        4
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_5",
+      "n_train": 9569,
+      "n_test": 146,
+      "test_intent_acc": 0.7808219178082192,
+      "train_secs": 3043.5608229637146,
+      "holdout": [
+        5
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_5",
+      "n_train": 9576,
+      "n_test": 146,
+      "test_intent_acc": 0.7808219178082192,
+      "train_secs": 3040.375463962555,
+      "holdout": [
+        5
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_6",
+      "n_train": 9573,
+      "n_test": 129,
+      "test_intent_acc": 0.7131782945736435,
+      "train_secs": 3128.56081700325,
+      "holdout": [
+        6
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_6",
+      "n_train": 9576,
+      "n_test": 129,
+      "test_intent_acc": 0.6356589147286822,
+      "train_secs": 3142.438439130783,
+      "holdout": [
+        6
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_7",
+      "n_train": 9573,
+      "n_test": 147,
+      "test_intent_acc": 0.7482993197278912,
+      "train_secs": 3154.2157447338104,
+      "holdout": [
+        7
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_7",
+      "n_train": 9576,
+      "n_test": 147,
+      "test_intent_acc": 0.8095238095238095,
+      "train_secs": 2983.6304380893707,
+      "holdout": [
+        7
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_8",
+      "n_train": 9577,
+      "n_test": 101,
+      "test_intent_acc": 0.6633663366336634,
+      "train_secs": 2750.9657304286957,
+      "holdout": [
+        8
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_8",
+      "n_train": 9576,
+      "n_test": 101,
+      "test_intent_acc": 0.7524752475247525,
+      "train_secs": 2834.735985517502,
+      "holdout": [
+        8
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_9",
+      "n_train": 9559,
+      "n_test": 42,
+      "test_intent_acc": 0.5238095238095238,
+      "train_secs": 2937.36873793602,
+      "holdout": [
+        9
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_9",
+      "n_train": 9562,
+      "n_test": 42,
+      "test_intent_acc": 0.5238095238095238,
+      "train_secs": 2882.8760511875153,
+      "holdout": [
+        9
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_10",
+      "n_train": 9557,
+      "n_test": 133,
+      "test_intent_acc": 0.6842105263157895,
+      "train_secs": 2948.7778713703156,
+      "holdout": [
+        10
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_10",
+      "n_train": 9562,
+      "n_test": 133,
+      "test_intent_acc": 0.6917293233082706,
+      "train_secs": 2909.396628379822,
+      "holdout": [
+        10
+      ],
+      "condition": "matched_subsample"
+    },
+    {
+      "tag": "disjoint_11",
+      "n_train": 9571,
+      "n_test": 153,
+      "test_intent_acc": 0.8366013071895425,
+      "train_secs": 2908.5485594272614,
+      "holdout": [
+        11
+      ],
+      "condition": "disjoint"
+    },
+    {
+      "tag": "matched_sub_11",
+      "n_train": 9576,
+      "n_test": 153,
+      "test_intent_acc": 0.8562091503267973,
+      "train_secs": 2929.350653409958,
+      "holdout": [
+        11
+      ],
+      "condition": "matched_subsample"
+    }
+  ],
+  "config": {
+    "holdout_speakers": "11",
+    "loo": false,
+    "matched_control": true,
+    "epochs": 10,
+    "batch_size": 16,
+    "lr": 0.0001,
+    "seed": 42,
+    "backbone": "tiny.en",
+    "out_dir": "phase3/results",
+    "download_root": "e:/test/automotive-slu/.hf_cache/whisper",
+    "out_name": "skit_s2i_speaker_disjoint_loo.json",
+    "dry_run": false,
+    "resume": true
+  }
+}
