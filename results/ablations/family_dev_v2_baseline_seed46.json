@@ -1,0 +1,29 @@
+{
+  "per_ratio": [
+    {
+      "ratio": 0.0,
+      "real_added": 0,
+      "synth_used": 1757,
+      "n_train": 1757,
+      "n_test": 1412,
+      "eval_split": "dev",
+      "intent_accuracy": 0.8349858356940509,
+      "slot_micro_f1": 0.8646362098138748,
+      "slot_micro_p": 0.9524697110904008,
+      "slot_micro_r": 0.7916343919442292,
+      "train_secs": 6.300483703613281,
+      "eval_secs": 4.683553218841553
+    }
+  ],
+  "config": {
+    "seed": 46,
+    "ratios": [
+      0.0
+    ],
+    "real_dataset": "data/snips_real_close/dataset.json",
+    "synth_dataset": "data/snips_family_ablation/v2_baseline/dataset.json",
+    "n_real_train": 1412,
+    "n_real_test": 353,
+    "n_synth": 1757
+  }
+}

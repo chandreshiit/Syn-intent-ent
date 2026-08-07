@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-R3 SNIPS domain-tuning sweep — mirror of phase3/snips_domain_tuning.py but
+SNIPS domain-tuning sweep — mirror of snips_domain_tuning.py but
 using the original Snips NLU library (CRF intent + slot tagger from the SNIPS
 paper) instead of JointBERT. Apples-to-apples comparison: same 80/20 real
 split, same seed=42, same ratios.
@@ -13,10 +13,10 @@ Test = the 20% held-out real test split (deterministic via sklearn
 train_test_split with random_state=42, matching snips_domain_tuning.py exactly).
 
 Outputs:
-  phase3/results/snips_domain_tuning_snipsnlu.json
-  phase3/results/snips_domain_tuning_snipsnlu.log
+  results/domain_tuning/snips_domain_tuning_snipsnlu.json
+  results/domain_tuning/snips_domain_tuning_snipsnlu.log
 
-Runs in WSL .venv_wsl (Python 3.8 + snips-nlu 0.20.2).
+Runs under the WSL Python 3.8 environment (snips-nlu 0.20.2).
 """
 import argparse
 import copy
@@ -179,7 +179,7 @@ def main():
     ap.add_argument("--real", default=REAL_DATASET)
     ap.add_argument("--synth", default=SYNTH_DATASET)
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--out-dir", default="phase3/results")
+    ap.add_argument("--out-dir", default="results/domain_tuning")
     ap.add_argument("--out-name", default="snips_domain_tuning_snipsnlu.json")
     ap.add_argument("--resume", action="store_true",
                     help="Skip ratios already present in the output JSON.")
@@ -187,6 +187,13 @@ def main():
                     help="Override the ratio list (e.g. --ratios 0.0 for synth-only).")
     ap.add_argument("--skip-real-only", action="store_true",
                     help="Skip the real_only baseline run.")
+    ap.add_argument("--eval-split", choices=["test", "dev"], default="test",
+                    help="Real split to evaluate on. 'test'=held-out 20%% "
+                         "(default); 'dev'=the 80%% real_train pool, a valid "
+                         "held-out set for synth-only runs (which never train on "
+                         "real). Use 'dev' for the register ablation so families "
+                         "are not selected and scored on the same data as the "
+                         "final report. Only valid with synth-only ratios (0.0).")
     args = ap.parse_args()
 
     global RATIOS
@@ -224,6 +231,18 @@ def main():
     print(f"real_train: {len(real_train)}  real_test: {len(real_test)}")
     print(f"real_train per intent: {Counter(it for (it, _) in real_train)}")
     print(f"real_test per intent: {Counter(it for (it, _) in real_test)}")
+
+    # Evaluate on a DEV split (the 80% real_train pool, which synth-only runs
+    # never train on) rather than the test set, so the register families are not
+    # selected and scored on the same data as the final report.
+    eval_set = real_train if args.eval_split == "dev" else real_test
+    if args.eval_split == "dev":
+        if any(float(r) > 0.0 for r in RATIOS):
+            raise SystemExit("ERROR: --eval-split dev requires synth-only ratios "
+                             "(0.0); real_train is the dev set and would overlap "
+                             "training at ratio>0.")
+        args.skip_real_only = True  # real_only trains on real_train == the dev set
+    print(f"eval split: {args.eval_split}  (n_eval={len(eval_set)})")
 
     merged_entities = merge_entities(real_ds.get("entities", {}),
                                       synth_ds.get("entities", {}))
@@ -274,11 +293,11 @@ def main():
         engine.fit(train_ds)
         train_secs = time.time() - t0
 
-        metrics = evaluate(engine, real_test)
+        metrics = evaluate(engine, eval_set)
         secs = time.time() - t0
         results.append({
             "ratio": ratio, "real_added": len(real_subset), "synth_used": len(synth_flat),
-            "n_train": len(train_items), "n_test": len(real_test),
+            "n_train": len(train_items), "n_test": len(eval_set), "eval_split": args.eval_split,
             "intent_accuracy": metrics["intent_accuracy"],
             "slot_micro_f1": metrics["slot_micro_f1"],
             "slot_micro_p": metrics["slot_micro_p"],
@@ -300,11 +319,11 @@ def main():
         engine = SnipsNLUEngine(config=CONFIG_EN)
         engine.fit(train_ds)
         train_secs = time.time() - t0
-        metrics = evaluate(engine, real_test)
+        metrics = evaluate(engine, eval_set)
         secs = time.time() - t0
         real_only = {
             "ratio": "real_only", "real_added": len(real_train), "synth_used": 0,
-            "n_train": len(real_train), "n_test": len(real_test),
+            "n_train": len(real_train), "n_test": len(eval_set),
             "intent_accuracy": metrics["intent_accuracy"],
             "slot_micro_f1": metrics["slot_micro_f1"],
             "slot_micro_p": metrics["slot_micro_p"],
