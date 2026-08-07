@@ -19,7 +19,7 @@ Each dataset is written to:
 
 Then evaluate synth-only (ratio 0.0) on each in WSL:
   for d in v2_baseline colloquial indirect explanatory first_person v3_all; do
-    .venv_wsl/bin/python phase3/snips_domain_tuning_snipsnlu.py \
+    python experiments/domain_tuning/snips_domain_tuning_snipsnlu.py \
         --synth data/snips_family_ablation/$d/dataset.json \
         --ratios 0.0 --skip-real-only \
         --out-name family_$d.json
@@ -183,6 +183,45 @@ FAMILIES = {
         "SetLightColor": {
             "with_room": ["i want the {room} lights {color}", "i'd like the {room} lights {color}"],
             "no_room": [],
+        },
+    },
+    # Same-register data-quantity control: canonical direct imperatives (the register the
+    # corpus is already dominated by). If adding 60 of these moves the score like
+    # the useful families do, the gains are a data-quantity effect; if it stays
+    # near zero (like `indirect`), the gains come from the NEW register content.
+    "imperative": {
+        "DecreaseBrightness": {
+            "with_room": ["turn down the {room} lights", "lower the brightness in the {room}",
+                          "decrease the {room} lights", "reduce the brightness in the {room}",
+                          "dim the {room} lights", "turn down the lights in the {room}"],
+            "no_room": ["turn down the lights", "lower the brightness"],
+        },
+        "IncreaseBrightness": {
+            "with_room": ["turn up the {room} lights", "raise the brightness in the {room}",
+                          "increase the {room} lights", "brighten the {room} lights",
+                          "turn up the lights in the {room}"],
+            "no_room": ["turn up the lights", "raise the brightness"],
+        },
+        "SwitchLightOff": {
+            "with_room": ["turn off the {room} lights", "switch off the lights in the {room}",
+                          "turn off the lights in the {room}", "switch off the {room} lights"],
+            "no_room": ["turn off the lights", "switch off the lights"],
+        },
+        "SwitchLightOn": {
+            "with_room": ["turn on the {room} lights", "switch on the lights in the {room}",
+                          "turn on the lights in the {room}", "switch on the {room} lights"],
+            "no_room": ["turn on the lights", "switch on the lights"],
+        },
+        "SetLightBrightness": {
+            "with_room": ["set the {room} lights to {brightness}",
+                          "adjust the {room} lights to {brightness}",
+                          "set the brightness in the {room} to {brightness}"],
+            "no_room": ["set the brightness to {brightness}"],
+        },
+        "SetLightColor": {
+            "with_room": ["set the {room} lights to {color}", "change the {room} lights to {color}",
+                          "switch the {room} lights to {color}"],
+            "no_room": ["set the lights to {color}"],
         },
     },
 }
