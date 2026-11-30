@@ -18,8 +18,7 @@ If per-speaker error rate varies widely while per-SNR-bucket error rate is flat,
 that supports "identity dominates channel" for synthetic-speech SLU.
 
 Output:
-  phase3/results/skit_s2i_identity_diagnostic.json  (per-utt + summary)
-  phase3/results/skit_s2i_identity_diagnostic.log
+  results/diagnostics/skit_s2i_identity_diagnostic<--out-suffix>.json  (per-utt + summary)
 """
 import csv
 import json
@@ -35,16 +34,15 @@ import torch.nn as nn
 import whisper
 from torch.utils.data import DataLoader, Dataset
 
+from slu_gap import paths
 from slu_gap.speech import WhisperIntentClassifier, collate
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-
-REPO = os.path.dirname(_HERE)
+REPO = str(paths.REPO_ROOT)
 N_INTENTS = 14
 REAL_DIR = os.path.join(REPO, "data/skit_s2i_real_audio")
 SYNTH_CSV = os.path.join(REPO, "data/skit_s2i_synthesis_pipeline/output_v2/train.csv")
 SYNTH_BASE = os.path.join(REPO, "data/skit_s2i_synthesis_pipeline")
-DL_ROOT = os.path.join(REPO, ".hf_cache/whisper")
+DL_ROOT = str(paths.WHISPER_CACHE)
 
 
 def load_real_with_speaker(split="test"):
@@ -254,7 +252,7 @@ def main():
         "within_speaker_low_snr_err": statistics.mean(lo_errs) if lo_errs else None,
         "within_speaker_high_snr_err": statistics.mean(hi_errs) if hi_errs else None,
     }
-    out = os.path.join(REPO, f"phase3/results/skit_s2i_identity_diagnostic{args.out_suffix}.json")
+    out = str(paths.results("diagnostics", f"skit_s2i_identity_diagnostic{args.out_suffix}.json"))
     with open(out, "w", encoding="utf-8") as f:
         json.dump({"summary": summary, "per_utt": per_utt}, f, indent=2)
 

@@ -1,83 +1,76 @@
 # Results index
 
-Every number in the paper maps to a file here. All values below were verified
-cell-by-cell against the paper before this repository was published.
+Committed result files, by paper table. **Not every number in the paper has a
+file here**; the gaps are listed below.
 
-## Paper table → file
+## Tables with committed files
 
 | Paper table | File |
 |---|---|
-| 5 — Contamination | `contamination/summary.csv` (+ per-dataset `*_report.md`) |
-| 6 — MultiATIS++ per language | `multiatis/multiatis_multilingual_baselines.json` |
-| 7 — Skit-S2I interventions | four files, see below |
-| 8 — Identity vs channel | `diagnostics/skit_s2i_identity_diagnostic{,_realonly_control}.json` |
-| 9 — SNIPS single vs cloned voice | `domain_tuning/snips_audio_transfer{,_f5cloned}.json` |
-| 10 — Register-family ablation | `ablations/snips_family_ablation_results.json` (+ `family_*.json`) |
-| 11 — SNIPS real-slice sweeps | `domain_tuning/snips_domain_tuning_snipsnlu{,_v2,_v3}.json` |
-| 12 — Skit-S2I real-slice sweep | same four files as Table 7 |
-| Zero-shot LLM baseline | `zero_shot_llm/*_results.json` |
-| 5-fold cross-validation | `cross_validation/*.json` |
-| Cost-benefit | `cost_benefit/cost_benefit_table.md` |
+| 5: contamination | `contamination/summary.csv` (+ per-dataset `*_report.md`) |
+| 6: MultiATIS++ per language | `multiatis/multiatis_multilingual_baselines.json` |
+| 7: Skit-S2I interventions (seed 42) | four files, see below |
+| 7: channel-matched and cloned, five seeds | `domain_tuning/skit_seedvar_{channel,voice}_s4*.json` |
+| 13: 0%, five seeds | same files as the row above |
+| 13: 100% and real-only, five seeds | `domain_tuning/skit_seedvar_rs_{channel,voice}_s4*.json` |
+| MultiATIS++ projection (appendix) | `multiatis/multiatis_projection_diagnostic.json`, `multiatis/multiatis_slot_error_diagnostic.json` |
+| Skit-S2I acoustic measurements (appendix) | `audio_characterization/skit_s2i_audio_characterization*.json` |
+| SNIPS audio durations | `audio_characterization/snips_audio_characterization.json` |
 
-## Table 7 / 12 — the four Skit-S2I audio conditions
+## Tables without complete files
 
-All four runs share text, model, split, and seed. **Only the synthetic audio
-differs**, which is what makes the comparison an intervention rather than a
-correlation.
+| Paper table | Status |
+|---|---|
+| 8: speech controls | Only the cloned and channel-matched rows (five-seed files above). No files for the three control corpora |
+| 9: held-out speaker and SNR effects | No files |
+| 10: SNIPS speech, five seeds | Only the seed-42 runs (`domain_tuning/snips_audio_transfer{,_f5cloned}.json`), which are one of the five seeds |
+| 11: register-family ablation | No files |
+| 12: SNIPS text with real data added | No files |
+| 13: 25% row, five seeds | No files |
 
-| Paper row | Synth-only | File |
+## Table 7: the four Skit-S2I audio conditions (seed 42)
+
+| Paper row | Synth-only | File (`domain_tuning/`) |
 |---|---:|---|
 | Baseline (generic voices, clean) | 49.57 | `skit_s2i_domain_tuning_pre_telephony_v2.json` |
 | + channel matching (telephony) | 50.50 | `skit_s2i_domain_tuning_parler_v3.json` |
-| + speaker identity (voice cloning) | 72.79 | `skit_s2i_domain_tuning_f5_v1_single_ref.json` |
+| + voice cloning | 72.79 | `skit_s2i_domain_tuning_f5_v1_single_ref.json` |
 | + larger backbone (base.en) | 76.21 | `skit_s2i_domain_tuning_whisper_base.json` |
 
-The filenames carry history rather than paper-row numbers, because they are what
-the scripts actually emit. `pre_telephony_v2` is the clean-audio baseline;
-`parler_v3` is that same audio after the telephony post-process.
+About the base.en file: its `config` block (lr 2e-5, 20 epochs) describes the
+later re-run of the **real-only** arm. The synth-only (76.21), 25% and 100% rows
+were trained with lr 1e-4 for 10 epochs.
 
-## Negative results
+The 25%, 100% and real-only values inside these four files, and in
+`..._f5_v2_multi_ref.json`, are single-seed runs. Table 13 reports five-seed
+values, so they differ.
 
-Measured against the voice-cloned condition (72.79):
+## Other values cited in the text
 
-| File | Synth-only | Δ |
-|---|---:|---:|
-| `skit_s2i_domain_tuning_f5_v2_multi_ref.json` | 70.21 | −2.58 |
-| `skit_s2i_domain_tuning_aug_b1_light_specaug.json` | 71.36 | −1.43 |
-| `skit_s2i_domain_tuning_aug_synth_only.json` | 60.86 | −11.93 |
+| Value | File |
+|---|---|
+| Interventions that did not help: 70.21, 71.36, 60.86 | `domain_tuning/skit_s2i_domain_tuning_{f5_v2_multi_ref,aug_b1_light_specaug,aug_synth_only}.json` |
+| Leave-one-speaker-out: 72.60 and 73.14 | `domain_tuning/skit_s2i_speaker_disjoint_loo.json` |
+| Test-set speaker and SNR analysis (seed 42) | `diagnostics/skit_s2i_identity_diagnostic{,_realonly_control}.json` |
+| Skit-S2I text-only control: 100.00 | `diagnostics/skit_s2i_text_only.json` |
+| JointBERT on initial synthetic SNIPS text: 91.22 | `domain_tuning/snips_domain_tuning.json` (0% row; other ratios are not reported in the paper) |
+| SNIPS speech, seed-42 single voice: 66.29 | `domain_tuning/snips_audio_transfer.json` |
+| 5-fold cross-validation, SNIPS speech: 99.72 and 88.05 | `cross_validation/snips_5fold_whisper{,_real_close}.json` |
+| Few-shot LLM baseline | `zero_shot_llm/` (the files and script use the name `zero_shot`) |
 
-## Superseded runs, kept deliberately
+The within-speaker SNR effect of 8.6 points for the synthetic-trained model is
+not stored as a summary field. It follows from the per-utterance records in
+`diagnostics/skit_s2i_identity_diagnostic.json`, using the median split in
+`experiments/diagnostics/skit_s2i_identity_diagnostic.py`. The real-trained
+value (7.3) is stored in the control file.
 
-Two files record earlier states rather than final results. They are kept because
-the paper's argument refers to them.
+In the acoustic files, `skit_s2i_audio_characterization.json` sampled 100 clips
+per side. The `_v3_full`, `_f5_full` and `_f5v2_full` files sampled 200.
 
-- **`skit_s2i_domain_tuning_whisper_base_pre_real_only_retune.bak.json`** — the
-  base.en run before the real-only arm was retuned. Its real-only value is 86.57
-  against 92.64 in the final file. base.en was unstable at the shared schedule
-  (lr 1e-4, 10 epochs), peaking mid-training and then degrading; retuning to
-  lr 2e-5 / 20 epochs fixed it. We report the retuned value because it is the
-  *stronger* real baseline, which makes the comparison against synthetic
-  conservative rather than flattering.
-
-- **`multiatis/multiatis_multilingual_baselines_pre_bio_fix.json`** — before the
-  BIO-tokenization fix. The tokenizer split on the Devanagari virama (a Unicode
-  Mn character outside `\w`) and mangled Turkish apostrophe suffixes. Fixing it
-  moved Hindi slot F1 +40.22pp and Turkish intent +36.50pp. Keeping the pre-fix
-  file makes that claim auditable.
-
-## Known gap in a committed artifact
-
-`diagnostics/skit_s2i_identity_diagnostic.json` (the synth-trained arm) predates
-a later revision of the diagnostic script and **does not contain the
-`within_speaker_snr_effect_pp` field**. The paper's 8.6pp figure for that cell of
-Table 8 is therefore not directly readable from this file, though the other three
-cells of that table are (47.6, 22.9, and 7.3 from the real-trained control).
-
-Re-running the synth arm with the current script regenerates the field:
-
-```bash
-python experiments/diagnostics/skit_s2i_identity_diagnostic.py
-```
+The SNIPS synthetic-only error counts (17.3% intent errors, 59% of them with no
+predicted intent) and the 608/792 transcript partition have no committed file,
+because those outputs contain corpus sentences. The partition sizes also appear
+in `diagnostics/skit_s2i_text_only.json`.
 
 ## Reading the JSONs
 
@@ -91,8 +84,8 @@ Domain-tuning files share a schema:
 }
 ```
 
-Accuracies are fractions, not percentages. The Snips NLU files use
-`intent_accuracy` / `slot_micro_f1` instead of `test_intent_acc`.
+Accuracies in these files are fractions, not percentages. The MultiATIS++
+diagnostic files use percentages. Some `config` blocks keep paths and output
+names from the machine the runs were made on.
 
-Training logs are not committed: they are large, and they contain absolute local
-paths. The JSONs carry every number the paper cites.
+Training logs are not committed.

@@ -1,204 +1,277 @@
-# Reproducing the paper
+# Reproducing the experiments
 
-Every table in the paper maps to one command here. Result JSONs for all of them
-are already committed under `results/`, so you can check any number without
-running anything.
+This page lists the commands behind the paper's experiments. Table numbers follow
+the paper. [results/README.md](../results/README.md) says which numbers have
+committed result files; not all of them do.
 
-Before starting: install the environments ([README](../README.md#installation))
-and stage the corpora ([DATA.md](DATA.md)). All commands run from the repository
-root.
+Before starting, install the environments
+([README](../README.md#installation)), stage the corpora ([DATA.md](DATA.md)),
+and set `PYTHONPATH=src`. All commands run from the repository root.
 
-## Cost
+Re-running an experiment can overwrite a committed result file. Where a script
+accepts `--out-dir`, point it somewhere else (the examples use `results/rerun`)
+to keep the committed copy. Several scripts default to `phase3/results/`, so
+pass `--out-dir` explicitly. GPU training is not bit-for-bit deterministic, so
+expect small differences.
 
-| Tier      | Runtime      | What                                                 |
-| --------- | ------------ | ---------------------------------------------------- |
-| Free      | seconds      | inspect committed JSONs under `results/`             |
-| Cheap     | minutes, CPU | contamination check, SNIPS text generation           |
-| Moderate  | 1-3 h, GPU   | register ablation, SNIPS sweeps                      |
-| Expensive | 10-20 h, GPU | Skit-S2I audio regeneration, MultiATIS++ 9 languages |
+## Table 5: contamination
 
-Start with the cheap tier. It exercises the install end to end and reproduces a
-published table exactly.
-
-## Verify the install (no GPU, no corpora)
-
-```bash
-python -c "from slu_gap.models import bert_alone, lstm_alone; print('ok')"
-python -m compileall -q src experiments pipelines && echo "ok"
-```
-
-## Table 5 — Contamination
-
-The cheapest check that reproduces a published number exactly.
+CPU only, a few minutes.
 
 ```bash
 python experiments/contamination/contamination_check.py
 ```
 
 Expected exact-match rates: SNIPS 3.80%, Skit-S2I 1.20%, MultiATIS++ 0.40%.
-Committed at `results/contamination/summary.csv`.
 
-## Table 6 — MultiATIS++ per language
+## Table 6: MultiATIS++ per language
 
-Nine languages x two architectures. Run per language; training all nine in one
-process fragments CUDA memory and OOMs on the later ones.
+Nine languages and two architectures. Use one process per language; training all
+nine in one process can run out of GPU memory.
 
 ```bash
-python experiments/multiatis/multiatis_bert_per_lang.py --epochs 20
-python experiments/multiatis/multiatis_multilingual_baselines.py \
-    --languages en --models bert lstm --epochs 20
+for lang in en es pt de fr zh ja hi tr; do
+  python experiments/multiatis/multiatis_multilingual_baselines.py \
+      --languages $lang --models bert lstm --epochs 20 \
+      --out-dir results/rerun/multiatis_$lang
+done
 ```
 
-Committed at `results/multiatis/multiatis_multilingual_baselines.json`.
-
-`results/multiatis/multiatis_multilingual_baselines_pre_bio_fix.json` holds the
-pre-fix numbers. The difference is the BIO-tokenization fix described in
-`pipelines/multiatis/fix_bio_tokenization.py`, worth +40.22pp slot F1 on Hindi
-and +39.74pp on Turkish — the tokenizer was splitting on the Devanagari virama.
-
-## Tables 7, 12 — Skit-S2I interventions and real-slice sweep
-
-One script, four audio conditions. Only `--synth-csv` / `--synth-base` change,
-which is what makes the comparison a controlled intervention.
+The projection analysis in the appendix:
 
 ```bash
-# generic voices, clean (baseline)      -> 49.57
-# + telephony channel matching          -> 50.50
-# + F5 voice cloning                    -> 72.79
-# + base.en backbone                    -> 76.21
+python experiments/multiatis/multiatis_projection_diagnostic.py
+python experiments/multiatis/multiatis_slot_error_diagnostic.py
+```
+
+## Table 7: Skit-S2I interventions
+
+One training script; the synthetic audio changes between rows through
+`--synth-audio-dir`, a folder under `data/skit_s2i_synthesis_pipeline/`.
+
+```bash
 python experiments/domain_tuning/skit_s2i_domain_tuning.py \
-    --ratios 0 0.25 1.0 --epochs 10 --lr 1e-4 --seed 42
+    --synth-audio-dir <audio folder> --ratios 0 --skip-real-only \
+    --epochs 10 --lr 1e-4 --seed 42 --out-dir results/rerun
 ```
 
-Committed as `results/domain_tuning/skit_s2i_domain_tuning*.json`, one file per
-condition. `_parler_v3` is telephony-matched, `_f5_v1_single_ref` is voice-cloned,
-`_whisper_base` is the larger backbone.
+| Row | Synth-only (seed 42) | Audio |
+|---|---:|---|
+| Baseline (generic voices, clean) | 49.57 | Parler-TTS before the telephony post-process |
+| + channel matching | 50.50 | Parler-TTS + telephony (`generated_audio_v3_parler.bak`) |
+| + voice cloning | 72.79 | F5-TTS cloned voices (`generated_audio`) |
+| + base.en | 76.21 | cloned voices, `--backbone base.en` |
 
-To regenerate the cloned audio (expensive, needs the `f5tts` environment):
+The current `synthesize_speech.py` always applies the telephony post-process, so
+the repository has no command that regenerates the clean baseline audio.
+
+Channel-matched and cloned audio:
 
 ```bash
-python pipelines/voice_cloning/skit_s2i/pick_references.py
-python pipelines/voice_cloning/skit_s2i/generate_full.py
+python pipelines/skit_s2i/synthesize_speech.py \
+    --output-dir data/skit_s2i_synthesis_pipeline/generated_audio_v3_parler.bak
+
+python pipelines/voice_cloning/skit_s2i/pick_references.py     # main environment
+python pipelines/voice_cloning/skit_s2i/generate_full.py       # F5-TTS environment
 ```
 
-## Table 8 — Identity vs channel, with real-trained control
+Five seeds for the channel-matched and cloned rows:
 
-The control arm is what makes this causal rather than correlational: a
-real-trained model shows a 7.3pp SNR effect too, so only ~1.3pp of the channel
-effect is attributable to synthetic training, against ~24.7pp for speaker identity.
+```bash
+bash experiments/domain_tuning/run_seed_variance.sh tier1
+python experiments/domain_tuning/aggregate_seed_variance.py
+```
+
+## Table 8: Skit-S2I control conditions
+
+Three corpora that each change one property of the cloned corpus. The F5-TTS step
+needs the voice-cloning environment.
+
+```bash
+# 11 voices from outside the target population. Needs LibriTTS-R test-clean and
+# speakers.tsv in data/LibriTTS_R/, and the Skit-S2I speaker_info.csv in data/skit-s2i/.
+python pipelines/voice_cloning/skit_s2i/make_librittsr_refs.py
+python pipelines/voice_cloning/skit_s2i/generate_control_voices.py \
+    --manifest data/librittsr_refs/skit_D_librittsr.json \
+    --output-dir data/skit_s2i_synthesis_pipeline/generated_audio_control_librittsr
+
+# A single cloned target speaker (run pick_references.py first)
+python pipelines/voice_cloning/skit_s2i/generate_control_voices.py \
+    --manifest phase3/f5tts_smoke/references/manifest.json --speaker 2 \
+    --output-dir data/skit_s2i_synthesis_pipeline/generated_audio_control_single_spk02
+
+# Cloned corpus with noise added to match the channel-matched SNR
+# (needs the cloned and channel-matched corpora from Table 7; uses audioop,
+# so Python 3.12 or older)
+python pipelines/voice_cloning/skit_s2i/make_noise_matched.py
+
+# Train each control over seeds 42-46
+bash experiments/domain_tuning/run_control_seeds.sh skit
+```
+
+On a 16 GB machine, F5-TTS can exhaust host memory. Pass `--max-new 1500` to
+`generate_control_voices.py` and re-run it until `COMPLETE.json` appears in the
+output folder.
+
+The paper's p-values are paired t-tests over the five seeds. No separate script
+for them is included.
+
+## Table 9: speaker and SNR effects on held-out data
+
+```bash
+for s in 42 43 44 45 46; do
+  python experiments/diagnostics/skit_s2i_heldout_diagnostic.py --train synth_only --seed $s \
+      --out results/diagnostics/skit_s2i_heldout/diag_voice_synth_s$s.json
+  python experiments/diagnostics/skit_s2i_heldout_diagnostic.py --train real_only --seed $s \
+      --out results/diagnostics/skit_s2i_heldout/diag_realonly_s$s.json
+done
+python experiments/diagnostics/skit_s2i_identity_vs_channel.py
+```
+
+The earlier observational analysis on test-set predictions (seed 42) is run once
+for each training source. The suffix keeps the second run from overwriting the
+first. These file names match the committed results, so re-running replaces them.
 
 ```bash
 python experiments/diagnostics/skit_s2i_identity_diagnostic.py
-python experiments/diagnostics/skit_s2i_identity_diagnostic.py --train-source real
+python experiments/diagnostics/skit_s2i_identity_diagnostic.py     --train-source real --out-suffix _realonly_control
 ```
 
-Committed at `results/diagnostics/skit_s2i_identity_diagnostic{,_realonly_control}.json`.
+## Table 10: SNIPS speech, single voice and cloned voices
 
-## Table 9 — SNIPS transfer, single voice vs cloned
-
-The within-dataset causal flip. Only the synthetic voices change; synth+100%real
-moves from 0.57pp _below_ real-only to 0.85pp _above_ it.
+Single voice is MMS-TTS; the cloned condition is F5-TTS with 51 speakers.
 
 ```bash
-python experiments/domain_tuning/snips_audio_transfer.py                    # MMS, 1 voice
-python experiments/domain_tuning/snips_audio_transfer.py --synth-audio f5   # F5, 51 voices
+python pipelines/voice_cloning/snips/pick_references_snips.py   # main environment
+python pipelines/voice_cloning/snips/generate_snips_f5.py       # F5-TTS environment
+
+# seed 42
+python experiments/domain_tuning/snips_audio_transfer.py --seed 42 \
+    --out-name snips_audio_transfer_mms_s42.json
+python experiments/domain_tuning/snips_audio_transfer.py --seed 42 \
+    --synth-audio-dir data/snips_f5_cloned_audio --skip-real-only \
+    --out-name snips_audio_transfer_f5cloned_s42.json
+
+# seeds 43-46
+bash experiments/domain_tuning/run_control_seeds.sh snips
 ```
 
-Committed at `results/domain_tuning/snips_audio_transfer{,_f5cloned}.json`.
+The reference clips are built from the seed-42 real training split and reused for
+all seeds. `--seed` also sets the real train/test split.
 
-To regenerate the cloned audio — note that references are drawn only from the
-real _train_ split, so no test-set audio leaks into training:
+## Tables 11 and 12: SNIPS text refinement
+
+The phrasing families come from an initial reading of errors on the SNIPS test
+set. The steps below use the 1,412-utterance real training pool for diagnosis and
+selection, and take room names and entity lists from training data only. The
+utterances added for each family are made by filling the templates in
+`register_templates.py` with slot values. Any utterance that exactly or nearly
+matches (token Jaccard at least 0.8) one of the 1,765 real utterances, test
+utterances included, is dropped.
+
+Main environment:
 
 ```bash
-python pipelines/voice_cloning/snips/pick_references_snips.py
-python pipelines/voice_cloning/snips/generate_snips_f5.py
+python experiments/data_prep/prepare_synth_snips_for_snipsnlu.py     # initial corpus (v1)
+python experiments/register_refinement/build_v2_clean.py             # cleaned corpus (v2)
+python experiments/register_refinement/build_family_datasets.py      # one set per family
+python experiments/register_refinement/build_family_datasets.py \
+    --v3 first_person explanatory indirect imperative colloquial     # refined corpus (v3)
+python experiments/register_refinement/tag_register.py               # tag the pool (Ollama)
 ```
 
-## Table 10 — Register-family ablation
-
-Five seeds per family at an equal utterance budget, so families are compared at
-matched cost rather than matched effort.
+Snips NLU environment (set `PY` to its Python interpreter if it is not
+`.venv_wsl/bin/python`):
 
 ```bash
-python experiments/ablations/snips_synth_family_ablation.py --seeds 5
+R=experiments/register_refinement/run_text_batch.sh
+bash $R diagnosis                    # v2 errors on the development pool
+bash $R ablation                     # one family at a time
+bash $R baselines                    # v1, v2 and real-only, ten draws per ratio
+bash $R v3 data/snips_register_refinement/v3_clean/dataset.json v3clean
 ```
 
-Committed at `results/ablations/snips_family_ablation_results.json` plus one
-`family_*.json` per condition.
-
-The baseline standard deviation is 0.33pp, so only gains above ~0.7pp (2 sigma)
-are real. This is why indirect/politeness at -0.05pp is reported as a null
-result rather than a small negative one.
-
-## Table 11 — SNIPS real-slice sweeps
-
-Needs the `snipsnlu` environment (Python 3.8, WSL on Windows).
+Then, in the main environment:
 
 ```bash
-python experiments/data_prep/prepare_synth_snips_for_snipsnlu.py
-python experiments/domain_tuning/snips_domain_tuning_snipsnlu.py           # v1
-python experiments/domain_tuning/snips_domain_tuning_snipsnlu.py --version v2
-python experiments/domain_tuning/snips_domain_tuning_snipsnlu.py --version v3
+python experiments/register_refinement/analyze_ablation.py
 ```
 
-Committed at `results/domain_tuning/snips_domain_tuning_snipsnlu{,_v2,_v3}.json`.
+The ablation commands cover the five phrasing sets and the cleaned baseline. The
+script that built the duplicates control (copies of existing utterances) is not
+included. The per-family error rates on the development pool combine the tags
+with the `diagnosis` predictions; no aggregation script is included.
 
-The v1→v2→v3 progression is the diagnostic loop in action: v2 is data cleaning,
-v3 adds register-targeted templates chosen from the v2 error analysis. Synth-only
-intent accuracy goes 83.00 → 83.57 → 89.24.
+## Table 13: Skit-S2I with real data added
 
-The JointBERT arm of the same sweep:
+The synth-only values come from `run_seed_variance.sh tier1`. The 100% and
+real-only values come from `tier2`:
 
 ```bash
-python experiments/domain_tuning/snips_domain_tuning.py --epochs 20
+bash experiments/domain_tuning/run_seed_variance.sh tier2
+python experiments/domain_tuning/aggregate_seed_variance.py
 ```
+
+The repository does not include a run script or result files for the five-seed
+25% row.
 
 ## Supporting experiments
 
 ```bash
-# Zero-shot LLM baseline (needs Ollama)
-python experiments/zero_shot_llm/zero_shot_baseline.py
+# Few-shot LLM baseline (needs Ollama)
+python experiments/zero_shot_llm/zero_shot_baseline.py --out-dir results/rerun
 
-# 5-fold CV -- WITHIN-distribution, not transfer. See the caveat below.
-python experiments/cross_validation/snips_5fold_jointbert.py --epochs 20
-python experiments/cross_validation/snips_5fold_whisper.py --epochs 20
-python experiments/cross_validation/snips_5fold_snipsnlu.py
+# JointBERT trained on the initial synthetic SNIPS text
+python experiments/domain_tuning/snips_domain_tuning.py --epochs 20 --out-dir results/rerun
 
-# Text is not the bottleneck: 100% intent accuracy on real transcripts
-python experiments/diagnostics/skit_s2i_text_only_baseline.py
+# 5-fold cross-validation within synthetic and within real SNIPS speech
+python experiments/cross_validation/snips_5fold_whisper.py --epochs 20 --out-dir results/rerun
+python experiments/cross_validation/snips_5fold_whisper.py --epochs 20 --out-dir results/rerun \
+    --audio-source real_close --tag real_close
 
-# The error analysis that told us which registers to add
+# Skit-S2I text-only control
+python experiments/diagnostics/skit_s2i_text_only_baseline.py --out results/rerun/skit_s2i_text_only.json
+
+# Initial reading of synthetic-only SNIPS errors (Snips NLU environment).
+# Create its output folder first. The output quotes corpus sentences, so do not commit it.
+mkdir -p phase3/results
 python experiments/diagnostics/snips_synthonly_error_analysis.py
 
-# Negative result: training-side augmentation HURTS synth-to-real transfer
-python experiments/ablations/skit_s2i_domain_tuning_aug.py
-```
+# Leave-one-speaker-out, with size-matched control
+python experiments/domain_tuning/skit_s2i_speaker_disjoint.py --loo --matched-control \
+    --seed 42 --download-root .hf_cache/whisper --out-dir results/rerun
 
-> **On the cross-validation numbers.** Synthetic-to-synthetic 5-fold CV reaches
-> 99.7% on SNIPS audio, but true synthetic-to-real transfer is 66.3% — a 33pp
-> drop the CV completely hides. The CV results are reported for the standard
-> deviations they provide, not as evidence that synthetic audio works. If you
-> take one methodological point from this repository, take that one.
+# Augmentation: heavy SpecAugment + speed perturbation, then light SpecAugment
+python experiments/ablations/skit_s2i_domain_tuning_aug.py --ratios 0 --skip-real-only \
+    --out-suffix _aug_synth_only --out-dir results/rerun
+python experiments/ablations/skit_s2i_domain_tuning_aug.py --ratios 0 --skip-real-only \
+    --no-speed-perturb --time-mask-num 1 --time-mask-max 10 \
+    --freq-mask-num 1 --freq-mask-max 8 \
+    --out-suffix _aug_b1_light_specaug --out-dir results/rerun
+
+# Multi-reference voice cloning. Set --output-dir, because the default is the
+# single-reference folder.
+python pipelines/voice_cloning/skit_s2i/pick_references_v2.py
+python pipelines/voice_cloning/skit_s2i/generate_full_v2.py \
+    --output-dir data/skit_s2i_synthesis_pipeline/generated_audio_f5_v2
+```
 
 ## Regenerating synthetic corpora
 
 ```bash
-# SNIPS: template generation, EN->FR translation, slot projection, TTS  (~1 h)
+# SNIPS: template generation, EN->FR translation, slot projection, TTS
 python pipelines/snips/00_generate_source_commands.py
 python pipelines/snips/01_translate_to_multilingual.py
 python pipelines/snips/02_project_slots_crosslingual.py
 python pipelines/snips/03_synthesize_multilingual_speech.py
 python pipelines/snips/04_process_multilingual_dataset.py
 
-# Skit-S2I: LLM seed-pattern generation, then TTS + telephony      (~11 h)
+# Skit-S2I: LLM seed-pattern generation, then TTS + telephony
 python pipelines/skit_s2i/generate_monolingual_SISE_data.py
 python pipelines/skit_s2i/synthesize_speech.py
 
-# MultiATIS++: generation, translation, BIO projection, TTS        (~17 h)
+# MultiATIS++: generation, translation, BIO projection, TTS
 python pipelines/multiatis/00_generate_source_commands.py
 # ... 01 through 04, then:
 python pipelines/multiatis/fix_bio_tokenization.py
 ```
-
-Step 00 for SNIPS should print 1,765 entries, 596 multi-slot, 0 BIO errors —
-matching the real benchmark's per-intent counts exactly.

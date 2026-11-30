@@ -9,14 +9,14 @@ and evaluates on REAL SNIPS close-field audio — the true transfer setting wher
 train/test speaker mismatch (single MMS-TTS voice vs many real speakers) bites,
 and where voice cloning would be the relevant intervention.
 
-Design mirrors phase3/skit_s2i_domain_tuning.py exactly:
+Design mirrors experiments/domain_tuning/skit_s2i_domain_tuning.py:
   * Stratified 80/20 split of REAL close-field (seed 42) -> real_train / real_test
   * Ratios [0.0, 0.25, 1.0] of real_train mixed into full synthetic audio
   * real_only baseline (real_train only, no synth)
   * Whisper-tiny.en encoder + linear head, lr 1e-4, batch 16, 10 epochs
   * Test always = the held-out real_test (same across all conditions)
 
-Output: phase3/results/snips_audio_transfer.json / .log
+Output: results/domain_tuning/<--out-name> (default snips_audio_transfer.json)
 """
 import argparse
 import json
@@ -33,6 +33,7 @@ import whisper
 from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader, Dataset
 
+from slu_gap import paths
 from slu_gap.datasets import (
     SNIPS_INTENT2IDX as INTENT2IDX,
     SNIPS_N_INTENTS as N_INTENTS,
@@ -41,10 +42,7 @@ from slu_gap.datasets import (
 )
 from slu_gap.speech import WhisperIntentClassifier, collate
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-
-REPO = os.path.dirname(_HERE)
-DL_ROOT = os.path.join(REPO, ".hf_cache/whisper")
+DL_ROOT = str(paths.WHISPER_CACHE)
 RATIOS = [0.0, 0.25, 1.0]
 
 
@@ -166,7 +164,7 @@ def main():
         random_state=args.seed)
     print(f"real_train: {len(real_train)}  real_test: {len(real_test)}")
 
-    out_path = os.path.join(REPO, "phase3/results", args.out_name)
+    out_path = str(paths.results("domain_tuning", args.out_name))
     results = []
     real_only = None
     done = set()

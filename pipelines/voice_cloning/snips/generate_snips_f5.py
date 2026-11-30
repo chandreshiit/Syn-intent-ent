@@ -42,8 +42,10 @@ def _sf_load(path, *args, **kwargs):
     return torch.from_numpy(wav.copy()), sr
 torchaudio.load = _sf_load
 
+from slu_gap import paths
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(os.path.dirname(_HERE))
+REPO = str(paths.REPO_ROOT)
 REFS_MANIFEST = os.path.join(_HERE, "references/manifest.json")
 SEQ_IN = os.path.join(REPO, "data/snips_multilingual_pipeline/processed_data/en/all/seq.in")
 LABEL = os.path.join(REPO, "data/snips_multilingual_pipeline/processed_data/en/all/label")

@@ -2,53 +2,53 @@
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 
-Code and results for our work on where synthetic training data for spoken
-language understanding actually falls short and how to fix it without
-annotating anything new.
+Code and results for our study of where synthetic training data for spoken
+language understanding falls short, and which targeted changes reduce the gap.
 
-Synthetic data is usually treated as uniformly "lower quality" than real data.
-We find the deficit is not diffuse at all. It concentrates in **one nameable
-dimension per modality**, and in both cases it is not the dimension practitioners
-normally attack:
+Synthetic data is often described as broadly less "natural" than real data. On
+the benchmarks we study, a large part of the gap is associated with one missing
+form of variation in each modality:
 
-- **Speech: speaker identity, not channel noise.** Matching the telephony
-  channel to within ~7% on every acoustic metric we measured moved
-  synthetic-to-real transfer by **+0.93pp**. Cloning the speakers' voices moved
-  it by **+22.29pp**.
-- **Text: pragmatic indirection, not vocabulary.** Cleaning up slot values and
-  vocabulary gained **+0.57pp**. Adding first-person and explanatory phrasings
-  gained **+4.59pp**.
+- **Speech: speaker match.** On Skit-S2I, cloning the voices of the target
+  speakers raises synthetic-only intent accuracy from **50.89%** to **72.10%**
+  over five seeds, compared with channel-matched Parler-TTS audio. The same
+  engine with voices from outside the target population reaches 43.63%. On
+  SNIPS, voice cloning raises accuracy from **61.53%** to **76.20%**.
+- **Text: variety of phrasing.** On SNIPS, adding new phrasing raises
+  synthetic-only intent accuracy from **82.83%** to **87.25%** over five seeds,
+  closing about a third of the gap to real-data training.
 
-Both are closed using only resources that need no annotation, cutting the real
-data required to approach ceiling performance by roughly **10x**.
+On MultiATIS++, where no refinement was applied, the slot-F1 degradation is
+associated with cross-lingual slot projection.
+
+The final classifiers add no labels for fitting the model. The workflow does use
+some real data: reference speech with its transcripts for voice cloning, a
+labelled development split for diagnosis and family selection, and real-trained
+control models. These are major contributors on these benchmarks, not a complete
+explanation of the gap. The SNIPS phrasing families were first identified from
+errors on the SNIPS test set, so the text improvement is not an independent
+validation.
 
 ## Contents
 
-|                                        |                                                          |
-| -------------------------------------- | -------------------------------------------------------- |
-| [docs/RESULTS.md](docs/RESULTS.md)     | every number, with pointers to the JSON that produced it |
-| [docs/REPRODUCE.md](docs/REPRODUCE.md) | table → command → expected value                         |
-| [docs/DATA.md](docs/DATA.md)           | obtaining the corpora, and their licences                |
-| `results/`                             | committed result JSONs for all 12 tables                 |
+|                                        |                                                      |
+| -------------------------------------- | ---------------------------------------------------- |
+| [docs/RESULTS.md](docs/RESULTS.md)     | main results and where each one comes from           |
+| [docs/REPRODUCE.md](docs/REPRODUCE.md) | commands for each experiment                         |
+| [docs/DATA.md](docs/DATA.md)           | obtaining the corpora, and their licences            |
+| [results/README.md](results/README.md) | which tables have committed result files             |
 
 ## The method
 
-A four-step loop, applied independently to speech and to text:
+A four-step loop, applied to speech and to text:
 
-1. **Diagnose**: run the synthetic-only model on the real test set and group
-   errors by _input property_, not by label.
-2. **Isolate**: change one property in the synthetic data with everything else
-   fixed, and separately measure that property's effect with competing factors
-   held constant. Both must agree. A real-trained control subtracts difficulty
-   intrinsic to the input.
-3. **Refine**: regenerate the data supplying the missing property, using only
-   resources that require no annotation.
-4. **Re-evaluate**: retrain, and confirm the _targeted_ property is what moved.
-
-The isolation step is what makes this more than error analysis. On the speech
-side, the intervention (voice +22pp vs channel +0.9pp) and the confound-controlled
-observation (synth-specific penalty 24.7pp vs 1.3pp) are independent measurements
-that agree at roughly 20x.
+1. **Diagnose**: examine the errors of the synthetic-only model on real data,
+   grouped by input property.
+2. **Isolate**: change one property of the synthetic data while keeping the
+   others fixed. An observational analysis with a real-trained control serves as
+   a descriptive check.
+3. **Refine**: regenerate the data to supply the missing variation.
+4. **Re-evaluate**: retrain and measure the change.
 
 ![diagnostic-loop](Images/diagnostic-loop.png)
 
@@ -64,63 +64,64 @@ that agree at roughly 20x.
 | Skit-S2I           | banking    | en (IN)     | speech        | intent         |
 | MultiATIS++        | air travel | 9 languages | text          | intent + slots |
 
-None are redistributed here. See [docs/DATA.md](docs/DATA.md) — **MultiATIS++
-requires an LDC licence and cannot be redistributed at all**, and Skit-S2I is
-CC BY-NC 4.0.
+The corpora and the generated audio are not distributed with this repository. See
+[docs/DATA.md](docs/DATA.md). **MultiATIS++ requires an LDC licence and cannot be
+redistributed**, and Skit-S2I is CC BY-NC 4.0.
 
 ## Layout
 
 ```
 src/slu_gap/          importable library
   models/             JointBERT + Bi-LSTM (intent + slot)
-  speech.py           Whisper intent classifier, shared by all speech runs
-  telephony.py        the 9-stage telephony channel simulation
+  speech.py           Whisper intent classifier
+  dev_selection.py    Whisper training with development-split checkpoint selection
+  telephony.py        telephony channel simulation
   datasets.py         corpus loaders
-  paths.py            all filesystem locations, environment-overridable
+  paths.py            filesystem locations, environment-overridable
 
 pipelines/            synthetic data generation
   snips/  skit_s2i/  multiatis/
-  voice_cloning/      F5-TTS speaker cloning
+  voice_cloning/      F5-TTS speaker cloning and the speech control corpora
 
 experiments/          one directory per class of experiment
-  contamination/  zero_shot_llm/  cross_validation/
-  domain_tuning/  diagnostics/    ablations/  multiatis/  data_prep/
+  contamination/  zero_shot_llm/  cross_validation/  domain_tuning/
+  diagnostics/    register_refinement/  ablations/   multiatis/  data_prep/
 
-results/              committed result JSONs
-paper/                LaTeX table, appendix, and figure fragments
+results/              committed result files (see results/README.md)
 docs/                 reproduction, data, and results documentation
 ```
 
 ## Installation
 
-Three environments are required, and they genuinely cannot be merged.
+Three environments are required because their dependencies conflict.
 
-**Main**: text pipelines, NLU baselines, all Whisper experiments:
+**Main**: text pipelines, NLU baselines, Whisper experiments:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 
-# Install CUDA torch FIRST, or pip resolves the CPU wheel and speech
-# experiments run roughly 50x slower.
+# Install CUDA torch first, otherwise pip resolves the CPU wheel.
 pip install torch==2.9.1 torchaudio==2.9.1 --index-url https://download.pytorch.org/whl/cu126
 pip install -r requirements/base.txt
-pip install -e .
+
+# Make the library importable. Run all commands from the repository root.
+export PYTHONPATH=src              # PowerShell: $env:PYTHONPATH = "src"
 ```
 
-**Voice cloning**: F5-TTS pins versions that conflict with the above:
+**Voice cloning** (F5-TTS):
 
 ```bash
 python -m venv .venv_f5tts
 source .venv_f5tts/bin/activate
 pip install torch==2.9.1 torchaudio==2.9.1 --index-url https://download.pytorch.org/whl/cu126
 pip install -r requirements/f5tts.txt
+export PYTHONPATH=src
 ```
 
-**Snips NLU**, the original SNIPS benchmark's own library, used so our numbers
-are comparable to the published baseline rather than to a reimplementation.
-`snips-nlu` 0.20.2 is the final release and requires Python 3.8 with numpy<1.20.
-On Windows, run it under WSL:
+**Snips NLU**, the library of the original SNIPS benchmark. `snips-nlu` 0.20.2 is
+its final release and requires Python 3.8 with numpy<1.20. On Windows, run it
+under WSL:
 
 ```bash
 python3.8 -m venv .venv_wsl
@@ -132,14 +133,14 @@ python -m snips_nlu download en
 Scripts state which environment they need in their module docstring.
 
 Text generation and translation use a local [Ollama](https://ollama.com) server
-(`ollama pull llama3.2 llama3.3`).
+(`ollama pull llama3.2` and `ollama pull llama3.3`).
 
 ## Quick start
 
-The cheapest command that reproduces a published table exactly (CPU, minutes):
+A CPU-only check that takes a few minutes, once the corpora are staged:
 
 ```bash
 python experiments/contamination/contamination_check.py
 ```
 
-Expected: SNIPS 3.80%, Skit-S2I 1.20%, MultiATIS++ 0.40% exact-match rate.
+Expected exact-match rates: SNIPS 3.80%, Skit-S2I 1.20%, MultiATIS++ 0.40%.

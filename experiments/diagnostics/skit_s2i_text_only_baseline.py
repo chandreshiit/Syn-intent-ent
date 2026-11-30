@@ -20,7 +20,7 @@ Inputs:
            columns: intent_class, intent (name), description
 
 Output:
-  phase3/results/skit_s2i_text_only.json
+  results/diagnostics/skit_s2i_text_only.json (or --out)
 """
 
 import argparse
@@ -36,8 +36,10 @@ import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
 from transformers import BertModel, BertTokenizer
 
+from slu_gap import paths
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+REPO = str(paths.REPO_ROOT)
 
 
 def load_intent_mapping():
@@ -155,7 +157,7 @@ def main():
     ap.add_argument("--max-length", type=int, default=64)
     ap.add_argument("--backbone", type=str, default="bert-base-uncased")
     ap.add_argument("--out", type=str,
-                    default=os.path.join(REPO, "phase3/results/skit_s2i_text_only.json"))
+                    default=os.path.join(str(paths.RESULTS_ROOT), "diagnostics", "skit_s2i_text_only.json"))
     ap.add_argument("--test-split", type=str, default="test",
                     help="Which split of the real data to test on: test (default), train, or all.")
     args = ap.parse_args()
